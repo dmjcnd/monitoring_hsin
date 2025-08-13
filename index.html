@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitoring Kelas</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: #1e1e1e;
+    color: white;
+  }
+  /* Sidebar drawer */
+  .sidebar {
+    width: 240px;
+    background-color: #2c2c2c;
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: -240px;
+    overflow-y: auto;
+    transition: left 0.3s;
+    padding-top: 60px;
+    box-sizing: border-box;
+    z-index: 1000;
+  }
+  .sidebar.open {
+    left: 0;
+  }
+  .sidebar h2 {
+    text-align: center;
+    margin: 0 0 20px;
+    font-size: 18px;
+  }
+  .subject {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid #444;
+  }
+  .subject:hover {
+    background-color: #3a3a3a;
+  }
+  .delete-btn {
+    background: red;
+    color: white;
+    border: none;
+    padding: 2px 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  /* Burger button */
+  .burger {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 1001;
+    font-size: 24px;
+    background: #333;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    cursor: pointer;
+  }
+  /* Main content */
+  .main {
+    flex-grow: 1;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+  }
+  iframe {
+    border: none;
+    width: 100%;
+    height: 100%;
+  }
+  footer {
+    text-align: center;
+    font-size: 12px;
+    padding: 10px;
+    color: #bbb;
+  }
+  /* Desktop */
+  @media(min-width: 768px) {
+    .sidebar {
+      left: 0;
+    }
+    .burger {
+      display: none;
+    }
+    .main {
+      margin-left: 240px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<button class="burger" onclick="toggleSidebar()">☰</button>
+
+<div class="sidebar" id="sidebar">
+  <h2 id="className">Kelas 4B HSIN</h2>
+  <div id="subjectsList"></div>
+  <div style="padding: 10px;">
+    <input type="text" id="newSubject" placeholder="Nama mata pelajaran" style="width: 100%; margin-bottom: 5px;">
+    <input type="text" id="newLink" placeholder="Link Google Sheets" style="width: 100%; margin-bottom: 5px;">
+    <button onclick="addSubject()">Tambah</button>
+  </div>
+  <div style="text-align:center; padding:10px;">
+    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJD2Zb553yO1HZFSgH21witeRPg5x4LufRbVHN_xSMF9YrUb8A3svHocP1NAWmnJm9IYk&usqp=CAU" width="100" alt="Logo Homeschooling">
+  </div>
+  <footer>© Abu Muadz Alfaqih</footer>
+</div>
+
+<div class="main" id="mainContent">
+  <iframe id="sheetFrame" src=""></iframe>
+</div>
+
+<script>
+  let subjects = [
+    ["Matematika", "https://docs.google.com/spreadsheets/d/e/2PACX-1vTu8Hx8tof-4kN-pq3FWPZhZr-V6FH7-W4Y09YdMTsV1Adm0kAE7Sw_G5b4kaTWx5mTTNQq-RwhcTyk/pubhtml?gid=1925496359&single=true"],
+    ["IPA", "https://docs.google.com/spreadsheets/d/e/2PACX-1vSf3kKW20YZVRaFOcdIMzwwDYIKeYjILRur0F7bgc7Yf9bvCSohgKWWPj-gsQJ-UFUn5FKosbrAbEvs/pubhtml?gid=1925496359&single=true"],
+    ["Literasi IPS & PKN", "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ1f0GUj7TqlO2kLo6FYvuTtUAeBBN-t0mbx0wjMVFN7vAKCPix6Pj6_odM8PsFzmQ7-Y7PE6kE4noX/pubhtml?gid=530787301&single=true"],
+    ["Bahasa Indonesia", "https://docs.google.com/spreadsheets/d/e/2PACX-1vRiIPvz0rGPNKA3Ms3ok3-pk9yfre9fRkhzFXNX6rjLJXjzsCLl1WebN1Ks_0PuIx4tTGdTFiu2HGiw/pubhtml?gid=1873305565&single=true"],
+    ["Bahasa Arab Tematik 05B", "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ_lH-YuB67_xzb2Zicp3ks2Lg81vwrGk9GIz7Fdfcxr2CHCNC92frIlmhxb8LuGHxu97nQ-pk1BXRZ/pubhtml?gid=253785565&single=true"],
+    ["Tilawah dan Setoran Pekanan", "https://docs.google.com/spreadsheets/d/e/2PACX-1vQggdnY0sjKKgw8j04QR_ezioILhl56Qvdq2St7oXNdNc3eQ3ugfqYvIeL_crjRGE8XJ036CpUJAngK/pubhtml?gid=911944420&single=true&widget=true&headers=false"],
+    ["PAI Dasar 05", "https://docs.google.com/spreadsheets/d/e/2PACX-1vQkjbHV-COE-FkendTkstPsg1yeaUKIPIC_L7BXMxot7Y45Vl8cHeX85546UR3Q0HziUsuvkWtcSakn/pubhtml?gid=495490556&single=true"]
+  ];
+
+  function toggleSidebar() {
+    document.getElementById("sidebar").classList.toggle("open");
+  }
+
+  function renderSubjects() {
+    const list = document.getElementById("subjectsList");
+    list.innerHTML = "";
+    subjects.forEach((subj, index) => {
+      const div = document.createElement("div");
+      div.className = "subject";
+      div.innerHTML = `<span onclick="loadSheet('${subj[1]}')">${subj[0]}</span>
+                       <button class="delete-btn" onclick="deleteSubject(${index})">x</button>`;
+      list.appendChild(div);
+    });
+  }
+
+  function loadSheet(url) {
+    document.getElementById("sheetFrame").src = url;
+    if (window.innerWidth < 768) {
+      toggleSidebar();
+    }
+  }
+
+  function addSubject() {
+    const name = document.getElementById("newSubject").value.trim();
+    const link = document.getElementById("newLink").value.trim();
+    if (name && link) {
+      subjects.push([name, link]);
+      renderSubjects();
+      document.getElementById("newSubject").value = "";
+      document.getElementById("newLink").value = "";
+    }
+  }
+
+  function deleteSubject(index) {
+    subjects.splice(index, 1);
+    renderSubjects();
+  }
+
+  renderSubjects();
+  loadSheet(subjects[0][1]); // load awal
+</script>
+
+</body>
+</html>
